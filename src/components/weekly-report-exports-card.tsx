@@ -77,7 +77,7 @@ export function WeeklyReportExportsCard() {
 
         <div className="h-36 min-w-0" role="img" aria-label="Completed analysis reports per week over the last eight weeks">
           <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={weeks} margin={{ top: 8, right: 8, bottom: 0, left: -20 }}>
+            <LineChart data={weeks} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
               <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 5" />
               <XAxis
                 dataKey="label"

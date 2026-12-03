@@ -37,7 +37,22 @@ import {
 } from "@/components/ui/dialog";
 
 export const Route = createFileRoute("/export")({
-  head: () => ({ meta: [{ title: "Export Report — DataIQ Pro" }] }),
+  head: () => ({
+    meta: [
+      { title: "Export Analysis Reports — DataIQ Pro" },
+      {
+        name: "description",
+        content: "Build and export dataset analysis reports as accessible PDF and interactive HTML files.",
+      },
+      { property: "og:title", content: "Export Analysis Reports — DataIQ Pro" },
+      {
+        property: "og:description",
+        content: "Build and export dataset analysis reports as accessible PDF and interactive HTML files.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
   component: ExportPage,
 });
 

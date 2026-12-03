@@ -7,7 +7,22 @@ import { ValidationPage } from "@/components/prep/validation";
 import { CleanPage } from "@/components/prep/clean";
 
 export const Route = createFileRoute("/prep")({
-  head: () => ({ meta: [{ title: "Data Preparation — DataIQ Pro" }] }),
+  head: () => ({
+    meta: [
+      { title: "Data Preparation — DataIQ Pro" },
+      {
+        name: "description",
+        content: "Inspect, validate, and clean dataset values before analysis or machine-learning workflows.",
+      },
+      { property: "og:title", content: "Data Preparation — DataIQ Pro" },
+      {
+        property: "og:description",
+        content: "Inspect, validate, and clean dataset values before analysis or machine-learning workflows.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
   component: PrepPage,
 });
 

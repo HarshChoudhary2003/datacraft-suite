@@ -15,6 +15,13 @@ export const Route = createFileRoute("/audit")({
         name: "description",
         content: "Review activity history and dataset processing performance over time.",
       },
+      { property: "og:title", content: "Audit & Telemetry — DataIQ Pro" },
+      {
+        property: "og:description",
+        content: "Review activity history and dataset processing performance over time.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: AuditPage,

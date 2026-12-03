@@ -1,8 +1,29 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   buildWeeklyReportExportTrend,
   isAnalysisReportExport,
 } from "@/lib/weekly-report-exports";
+import {
+  enqueueExportJob,
+  getExportJobs,
+  subscribeExportJobs,
+} from "@/lib/export-jobs";
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
+
+function waitForTerminalJob(id: string) {
+  return new Promise<void>((resolve) => {
+    const unsubscribe = subscribeExportJobs(() => {
+      const job = getExportJobs().find((item) => item.id === id);
+      if (job?.status === "done" || job?.status === "failed") {
+        unsubscribe();
+        resolve();
+      }
+    });
+  });
+}
 
 describe("weekly report export metric", () => {
   it("counts analysis report formats, not notebooks or data workbooks", () => {
@@ -28,5 +49,52 @@ describe("weekly report export metric", () => {
     const monday = buildWeeklyReportExportTrend({}, new Date(2026, 10, 2, 12).getTime(), 1);
     expect(sunday[0]?.weekStart).toBe("2026-10-26");
     expect(monday[0]?.weekStart).toBe("2026-11-02");
+  });
+
+  it("emits format-specific success and terminal failure events for analysis reports", async () => {
+    const stored = new Map<string, string>();
+    const track = vi.fn();
+    vi.stubGlobal("window", {
+      localStorage: {
+        getItem: (key: string) => stored.get(key) ?? null,
+        setItem: (key: string, value: string) => stored.set(key, value),
+      },
+      dispatchEvent: vi.fn(),
+      __lovableEvents: { track },
+    });
+
+    const successId = enqueueExportJob({ label: "HTML report", run: async () => {} });
+    const successDone = waitForTerminalJob(successId);
+    await successDone;
+
+    const failId = enqueueExportJob({
+      label: "PDF report",
+      maxAttempts: 1,
+      run: async () => {
+        throw new Error("report rendering failed");
+      },
+    });
+    const failureDone = waitForTerminalJob(failId);
+    await failureDone;
+
+    expect(track).toHaveBeenCalledWith("project.analysis_report_export_succeeded", {
+      format: "html",
+    });
+    expect(track).toHaveBeenCalledWith("project.analysis_report_export_failed", {
+      format: "pdf",
+    });
+  });
+
+  it("does not emit analysis-report events for workbook exports", async () => {
+    const track = vi.fn();
+    vi.stubGlobal("window", {
+      localStorage: { getItem: () => null, setItem: vi.fn() },
+      dispatchEvent: vi.fn(),
+      __lovableEvents: { track },
+    });
+    const id = enqueueExportJob({ label: "Excel workbook", run: async () => {} });
+    const done = waitForTerminalJob(id);
+    await done;
+    expect(track).not.toHaveBeenCalled();
   });
 });

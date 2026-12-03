@@ -5,5 +5,5 @@
 - [x] Automated accessibility tests for the role picker (labels, keyboard, contrast in light + dark)
 - [x] Add weekly completed report-export counts and trend to the overview dashboard
 
-## In progress
-- [ ] Emit analytics events for successful and terminally failed analysis report exports
+## Done
+- [x] Emit analytics events for successful and terminally failed analysis report exports

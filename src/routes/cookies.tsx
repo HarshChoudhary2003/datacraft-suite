@@ -1,7 +1,22 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/cookies")({
-  head: () => ({ meta: [{ title: "Cookie Policy — Datacraft Suite" }] }),
+  head: () => ({
+    meta: [
+      { title: "Cookie Policy — Datacraft Suite" },
+      {
+        name: "description",
+        content: "Learn how Datacraft Suite uses cookies and similar technologies while you use the service.",
+      },
+      { property: "og:title", content: "Cookie Policy — Datacraft Suite" },
+      {
+        property: "og:description",
+        content: "Learn how Datacraft Suite uses cookies and similar technologies while you use the service.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
   component: CookiesPage,
 });
 

@@ -36,7 +36,22 @@ import type { MLTrainRequest, MLTrainResult, MLModelResult, MLProblemType } from
 import MLWorker from "@/lib/ml.worker?worker";
 
 export const Route = createFileRoute("/train")({
-  head: () => ({ meta: [{ title: "AutoML — DataIQ Pro" }] }),
+  head: () => ({
+    meta: [
+      { title: "AutoML & Model Insights — DataIQ Pro" },
+      {
+        name: "description",
+        content: "Train machine-learning models, compare results, and inspect explainability and clustering insights.",
+      },
+      { property: "og:title", content: "AutoML & Model Insights — DataIQ Pro" },
+      {
+        property: "og:description",
+        content: "Train machine-learning models, compare results, and inspect explainability and clustering insights.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
   component: TrainPage,
 });
 

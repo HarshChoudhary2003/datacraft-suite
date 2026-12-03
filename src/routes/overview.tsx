@@ -40,18 +40,36 @@ import { ProcessingTelemetryCard } from "@/components/processing-telemetry";
 import { WeeklyReportExportsCard } from "@/components/weekly-report-exports-card";
 
 export const Route = createFileRoute("/overview")({
-  head: () => ({ meta: [{ title: "Dataset Overview — DataIQ Pro" }] }),
+  head: () => ({
+    meta: [
+      { title: "Dataset Overview — DataIQ Pro" },
+      {
+        name: "description",
+        content: "Review dataset quality, column profiles, and weekly analysis-report export progress.",
+      },
+      { property: "og:title", content: "Dataset Overview — DataIQ Pro" },
+      {
+        property: "og:description",
+        content: "Review dataset quality, column profiles, and weekly analysis-report export progress.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
   component: OverviewPage,
 });
 
 function NoData() {
   return (
-    <div className="neo p-10 text-center">
-      <AlertCircle className="size-10 mx-auto text-muted-foreground mb-3" />
-      <p className="font-semibold">No dataset loaded</p>
-      <Link to="/" className="mt-4 inline-block neo-btn px-5 py-2 text-sm font-semibold">
-        Upload a CSV
-      </Link>
+    <div className="space-y-4">
+      <div className="neo p-10 text-center">
+        <AlertCircle className="size-10 mx-auto text-muted-foreground mb-3" />
+        <p className="font-semibold">No dataset loaded</p>
+        <Link to="/" className="mt-4 inline-block neo-btn px-5 py-2 text-sm font-semibold">
+          Upload a CSV
+        </Link>
+      </div>
+      <WeeklyReportExportsCard />
     </div>
   );
 }

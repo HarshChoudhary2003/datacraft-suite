@@ -17,7 +17,22 @@ import { useDataset, ROLES, RoleIcon } from "@/store/dataset-context";
 import { presetFor } from "@/lib/role-presets";
 
 export const Route = createFileRoute("/guide")({
-  head: () => ({ meta: [{ title: "How to Use — DataIQ Pro" }] }),
+  head: () => ({
+    meta: [
+      { title: "DataIQ Pro User Guide" },
+      {
+        name: "description",
+        content: "Follow the DataIQ Pro guide to upload, prepare, analyze, and report on your dataset.",
+      },
+      { property: "og:title", content: "DataIQ Pro User Guide" },
+      {
+        property: "og:description",
+        content: "Follow the DataIQ Pro guide to upload, prepare, analyze, and report on your dataset.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
   component: GuidePage,
 });
 

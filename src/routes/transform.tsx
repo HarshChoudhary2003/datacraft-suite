@@ -16,7 +16,22 @@ import { toast } from "sonner";
 import { applyTransformations, type TransformOperation } from "@/lib/transform";
 
 export const Route = createFileRoute("/transform")({
-  head: () => ({ meta: [{ title: "Feature Engineering — DataIQ Pro" }] }),
+  head: () => ({
+    meta: [
+      { title: "Feature Engineering — DataIQ Pro" },
+      {
+        name: "description",
+        content: "Create, transform, and select dataset features for clearer analysis and model-ready data.",
+      },
+      { property: "og:title", content: "Feature Engineering — DataIQ Pro" },
+      {
+        property: "og:description",
+        content: "Create, transform, and select dataset features for clearer analysis and model-ready data.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
   component: TransformPage,
 });
 

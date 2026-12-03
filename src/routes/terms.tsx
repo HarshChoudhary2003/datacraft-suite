@@ -1,7 +1,22 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/terms")({
-  head: () => ({ meta: [{ title: "Terms of Service — Datacraft Suite" }] }),
+  head: () => ({
+    meta: [
+      { title: "Terms of Service — Datacraft Suite" },
+      {
+        name: "description",
+        content: "Review the terms and conditions that apply when using the Datacraft Suite service.",
+      },
+      { property: "og:title", content: "Terms of Service — Datacraft Suite" },
+      {
+        property: "og:description",
+        content: "Review the terms and conditions that apply when using the Datacraft Suite service.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
   component: TermsPage,
 });
 

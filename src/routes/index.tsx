@@ -27,7 +27,22 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/")({
-  head: () => ({ meta: [{ title: "DataIQ Pro — Dataset analysis for AI & Data teams" }] }),
+  head: () => ({
+    meta: [
+      { title: "DataIQ Pro — Dataset Analysis for Data & AI Teams" },
+      {
+        name: "description",
+        content: "Upload a dataset to review its quality, explore patterns, and prepare clear analysis reports.",
+      },
+      { property: "og:title", content: "DataIQ Pro — Dataset Analysis for Data & AI Teams" },
+      {
+        property: "og:description",
+        content: "Upload a dataset to review its quality, explore patterns, and prepare clear analysis reports.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
   component: UploadPage,
 });
 

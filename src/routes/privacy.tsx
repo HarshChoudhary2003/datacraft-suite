@@ -1,7 +1,22 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/privacy")({
-  head: () => ({ meta: [{ title: "Privacy Policy — Datacraft Suite" }] }),
+  head: () => ({
+    meta: [
+      { title: "Privacy Policy — Datacraft Suite" },
+      {
+        name: "description",
+        content: "Read how Datacraft Suite handles personal information and protects privacy when using the service.",
+      },
+      { property: "og:title", content: "Privacy Policy — Datacraft Suite" },
+      {
+        property: "og:description",
+        content: "Read how Datacraft Suite handles personal information and protects privacy when using the service.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
   component: PrivacyPage,
 });
 

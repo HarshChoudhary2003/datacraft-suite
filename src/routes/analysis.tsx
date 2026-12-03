@@ -8,7 +8,22 @@ import { OutliersPage } from "@/components/analysis/outliers";
 import { TimeSeriesPage } from "@/components/analysis/timeseries";
 
 export const Route = createFileRoute("/analysis")({
-  head: () => ({ meta: [{ title: "Deep Analysis — DataIQ Pro" }] }),
+  head: () => ({
+    meta: [
+      { title: "Deep Analysis — DataIQ Pro" },
+      {
+        name: "description",
+        content: "Explore dataset distributions, trends, correlations, and outliers with interactive analysis tools.",
+      },
+      { property: "og:title", content: "Deep Analysis — DataIQ Pro" },
+      {
+        property: "og:description",
+        content: "Explore dataset distributions, trends, correlations, and outliers with interactive analysis tools.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
   component: AnalysisPage,
 });
 
