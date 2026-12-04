@@ -4,6 +4,4 @@
 - [x] Verify role icons, labels, focus states, contrast across all role workspaces in light + dark; fix issues found
 - [x] Automated accessibility tests for the role picker (labels, keyboard, contrast in light + dark)
 - [x] Add weekly completed report-export counts and trend to the overview dashboard
-
-## Done
 - [x] Emit analytics events for successful and terminally failed analysis report exports
