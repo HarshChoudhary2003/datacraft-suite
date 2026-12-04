@@ -19,17 +19,18 @@ export type Database = {
           action: string
           created_at: string
           id: string
-          meta: Json
+          meta: NonNullable<Json>
           role: string
           session_id: string
           status: string
           target: string | null
         }
+        ComputedFields: never
         Insert: {
           action: string
           created_at?: string
           id?: string
-          meta?: Json
+          meta?: NonNullable<Json>
           role: string
           session_id: string
           status?: string
@@ -39,7 +40,7 @@ export type Database = {
           action?: string
           created_at?: string
           id?: string
-          meta?: Json
+          meta?: NonNullable<Json>
           role?: string
           session_id?: string
           status?: string
@@ -58,9 +59,10 @@ export type Database = {
           row_count: number
           rows_per_sec: number
           session_id: string
-          stages: Json
+          stages: NonNullable<Json>
           total_ms: number
         }
+        ComputedFields: never
         Insert: {
           col_count?: number
           created_at?: string
@@ -71,7 +73,7 @@ export type Database = {
           row_count?: number
           rows_per_sec?: number
           session_id: string
-          stages?: Json
+          stages?: NonNullable<Json>
           total_ms?: number
         }
         Update: {
@@ -84,7 +86,7 @@ export type Database = {
           row_count?: number
           rows_per_sec?: number
           session_id?: string
-          stages?: Json
+          stages?: NonNullable<Json>
           total_ms?: number
         }
         Relationships: []
