@@ -1,15 +1,24 @@
 export const ANALYSIS_REPORT_EXPORT_LABELS = ["HTML report", "PDF report"] as const;
 
+export interface WeeklyReportExportCounts {
+  succeeded: number;
+  failed: number;
+}
+
 export interface WeeklyReportExportPoint {
   weekStart: string;
   label: string;
-  count: number;
+  succeeded: number;
+  failed: number;
+  total: number;
+  successRate: number | null;
   current: boolean;
 }
 
-type WeeklyCounts = Record<string, number>;
+type WeeklyCounts = Record<string, WeeklyReportExportCounts>;
 
-const STORAGE_KEY = "dataiq.weekly-report-exports.v1";
+const STORAGE_KEY = "dataiq.weekly-report-exports.v2";
+const LEGACY_STORAGE_KEY = "dataiq.weekly-report-exports.v1";
 const CHANGE_EVENT = "dataiq:weekly-report-exports-change";
 
 export function isAnalysisReportExport(label: string): boolean {
@@ -30,31 +39,60 @@ function dateKey(date: Date): string {
   return `${year}-${month}-${day}`;
 }
 
-function readCounts(): WeeklyCounts {
-  if (typeof window === "undefined") return {};
+function parseCounts(raw: string | null): WeeklyCounts {
+  if (!raw) return {};
   try {
-    const parsed: unknown = JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "{}");
+    const parsed: unknown = JSON.parse(raw);
     if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
-    return Object.fromEntries(
-      Object.entries(parsed).filter(
-        (entry): entry is [string, number] =>
-          /^\d{4}-\d{2}-\d{2}$/.test(entry[0]) &&
-          typeof entry[1] === "number" &&
-          Number.isSafeInteger(entry[1]) &&
-          entry[1] >= 0,
-      ),
-    );
+    const counts: WeeklyCounts = {};
+    for (const [key, value] of Object.entries(parsed)) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(key)) continue;
+      if (typeof value === "number" && Number.isSafeInteger(value) && value >= 0) {
+        counts[key] = { succeeded: value, failed: 0 };
+        continue;
+      }
+      if (!value || typeof value !== "object" || Array.isArray(value)) continue;
+      const succeeded = "succeeded" in value ? value.succeeded : 0;
+      const failed = "failed" in value ? value.failed : 0;
+      counts[key] = {
+        succeeded:
+          typeof succeeded === "number" && Number.isSafeInteger(succeeded) && succeeded >= 0
+            ? succeeded
+            : 0,
+        failed:
+          typeof failed === "number" && Number.isSafeInteger(failed) && failed >= 0
+            ? failed
+            : 0,
+      };
+    }
+    return counts;
   } catch {
     return {};
   }
 }
 
-/** Record only a completed HTML/PDF analysis report, independently of job cleanup. */
-export function recordSuccessfulReportExport(label: string, completedAt = Date.now()): boolean {
+function readCounts(): WeeklyCounts {
+  if (typeof window === "undefined") return {};
+  try {
+    const currentCounts = parseCounts(window.localStorage.getItem(STORAGE_KEY));
+    if (Object.keys(currentCounts).length > 0) return currentCounts;
+    return parseCounts(window.localStorage.getItem(LEGACY_STORAGE_KEY));
+  } catch {
+    return {};
+  }
+}
+
+/** Record a successful or terminally failed HTML/PDF report independently of job cleanup. */
+export function recordReportExportOutcome(
+  label: string,
+  outcome: keyof WeeklyReportExportCounts,
+  completedAt = Date.now(),
+): boolean {
   if (!isAnalysisReportExport(label) || typeof window === "undefined") return false;
   const counts = readCounts();
   const key = dateKey(weekStartDate(completedAt));
-  counts[key] = (counts[key] ?? 0) + 1;
+  const week = counts[key] ?? { succeeded: 0, failed: 0 };
+  counts[key] = { ...week, [outcome]: week[outcome] + 1 };
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(counts));
     window.dispatchEvent(new Event(CHANGE_EVENT));
@@ -62,6 +100,11 @@ export function recordSuccessfulReportExport(label: string, completedAt = Date.n
   } catch {
     return false;
   }
+}
+
+/** Backwards-compatible helper for callers that only record successful reports. */
+export function recordSuccessfulReportExport(label: string, completedAt = Date.now()): boolean {
+  return recordReportExportOutcome(label, "succeeded", completedAt);
 }
 
 export function buildWeeklyReportExportTrend(
@@ -78,10 +121,21 @@ export function buildWeeklyReportExportTrend(
     const week = new Date(firstWeek);
     week.setDate(firstWeek.getDate() + index * 7);
     const key = dateKey(week);
+    const weekCounts = counts[key] ?? { succeeded: 0, failed: 0 };
+    const succeeded =
+      Number.isSafeInteger(weekCounts.succeeded) && weekCounts.succeeded > 0
+        ? weekCounts.succeeded
+        : 0;
+    const failed =
+      Number.isSafeInteger(weekCounts.failed) && weekCounts.failed > 0 ? weekCounts.failed : 0;
+    const total = succeeded + failed;
     return {
       weekStart: key,
       label: week.toLocaleDateString(undefined, { month: "short", day: "numeric" }),
-      count: Number.isSafeInteger(counts[key]) && counts[key] > 0 ? counts[key] : 0,
+      succeeded,
+      failed,
+      total,
+      successRate: total > 0 ? (succeeded / total) * 100 : null,
       current: index === weeks - 1,
     };
   });

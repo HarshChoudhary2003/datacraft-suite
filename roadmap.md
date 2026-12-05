@@ -5,3 +5,4 @@
 - [x] Automated accessibility tests for the role picker (labels, keyboard, contrast in light + dark)
 - [x] Add weekly completed report-export counts and trend to the overview dashboard
 - [x] Emit analytics events for successful and terminally failed analysis report exports
+- [ ] Add weekly success rates and failure trends to the dashboard card

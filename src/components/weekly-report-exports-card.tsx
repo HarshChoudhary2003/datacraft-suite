@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { ArrowDownRight, ArrowRight, ArrowUpRight, Minus, TrendingUp } from "lucide-react";
+import { ArrowRight, TrendingUp } from "lucide-react";
 import {
+  Bar,
   CartesianGrid,
+  ComposedChart,
   Line,
-  LineChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -17,6 +18,14 @@ import {
   type WeeklyReportExportPoint,
 } from "@/lib/weekly-report-exports";
 
+function formatRate(rate: number | null): string {
+  return rate === null ? "—" : `${rate.toFixed(1)}%`;
+}
+
+function formatSigned(value: number, suffix = ""): string {
+  return `${value > 0 ? "+" : ""}${value}${suffix}`;
+}
+
 export function WeeklyReportExportsCard() {
   const [weeks, setWeeks] = useState<WeeklyReportExportPoint[] | null>(null);
 
@@ -28,12 +37,19 @@ export function WeeklyReportExportsCard() {
 
   if (!weeks) return null;
 
-  const current = weeks.at(-1)?.count ?? 0;
-  const previous = weeks.at(-2)?.count ?? 0;
-  const change = current - previous;
-  const ChangeIcon = change > 0 ? ArrowUpRight : change < 0 ? ArrowDownRight : Minus;
-  const changeLabel = change > 0 ? `+${change}` : String(change);
-  const hasReports = weeks.some((week) => week.count > 0);
+  const current = weeks.at(-1);
+  const previous = weeks.at(-2);
+  const succeeded = current?.succeeded ?? 0;
+  const failed = current?.failed ?? 0;
+  const rate = current?.successRate ?? null;
+  const successChange = succeeded - (previous?.succeeded ?? 0);
+  const failureChange = failed - (previous?.failed ?? 0);
+  const rateChange =
+    current?.successRate !== null && current?.successRate !== undefined &&
+    previous?.successRate !== null && previous?.successRate !== undefined
+      ? current.successRate - previous.successRate
+      : null;
+  const hasReports = weeks.some((week) => week.total > 0);
 
   return (
     <section className="neo p-4 sm:p-5 space-y-4" aria-labelledby="weekly-report-exports-title">
@@ -57,27 +73,49 @@ export function WeeklyReportExportsCard() {
         </Link>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-[minmax(8rem,0.8fr)_minmax(0,2fr)] sm:items-end">
-        <div>
-          <div className="text-xs font-medium text-muted-foreground">This week</div>
-          <div className="mt-1 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-            <span className="text-4xl font-black tabular-nums text-foreground" aria-live="polite">
-              {current}
-            </span>
-            <span className="text-xs text-muted-foreground">completed</span>
+      <div className="grid grid-cols-3 gap-3">
+        <div className="min-w-0">
+          <div className="text-[11px] font-medium text-muted-foreground">Successful</div>
+          <div className="mt-1 text-3xl font-black tabular-nums text-foreground" aria-live="polite">
+            {succeeded}
           </div>
-          <div
-            className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground"
-            aria-label={`${Math.abs(change)} ${change === 1 || change === -1 ? "report" : "reports"} ${change > 0 ? "more" : change < 0 ? "fewer" : "change"} than last week`}
-          >
-            <ChangeIcon className={`size-3.5 ${change > 0 ? "text-emerald-600 dark:text-emerald-400" : change < 0 ? "text-amber-600 dark:text-amber-400" : ""}`} aria-hidden="true" />
-            {changeLabel} vs last week
-          </div>
+          <p className="mt-1 text-[11px] text-muted-foreground">
+            {formatSigned(successChange)} vs last week
+          </p>
         </div>
+        <div className="min-w-0">
+          <div className="text-[11px] font-medium text-muted-foreground">Success rate</div>
+          <div className="mt-1 text-3xl font-black tabular-nums text-foreground" aria-live="polite">
+            {formatRate(rate)}
+          </div>
+          <p className="mt-1 text-[11px] text-muted-foreground">
+            {rateChange === null ? "No prior rate to compare" : `${formatSigned(Number(rateChange.toFixed(1)), " pp")} vs last week`}
+          </p>
+        </div>
+        <div className="min-w-0">
+          <div className="text-[11px] font-medium text-muted-foreground">Failed</div>
+          <div className={`mt-1 text-3xl font-black tabular-nums ${failed > 0 ? "text-destructive" : "text-foreground"}`} aria-live="polite">
+            {failed}
+          </div>
+          <p className="mt-1 text-[11px] text-muted-foreground">
+            {formatSigned(failureChange)} vs last week
+          </p>
+        </div>
+      </div>
 
-        <div className="h-36 min-w-0" role="img" aria-label="Completed analysis reports per week over the last eight weeks">
+      <div className="space-y-2">
+        <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-muted-foreground" aria-hidden="true">
+          <span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-full bg-chart-4" />Successful</span>
+          <span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-full bg-destructive" />Failed</span>
+          <span className="inline-flex items-center gap-1.5"><span className="size-2 rounded-full bg-chart-2" />Success rate</span>
+        </div>
+        <div
+          className="h-40 min-w-0"
+          role="img"
+          aria-label="Successful and failed report exports, with the success rate, over the last eight weeks"
+        >
           <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={weeks} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
+            <ComposedChart data={weeks} margin={{ top: 8, right: 2, bottom: 0, left: -18 }}>
               <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 5" />
               <XAxis
                 dataKey="label"
@@ -87,35 +125,54 @@ export function WeeklyReportExportsCard() {
                 minTickGap={18}
               />
               <YAxis
+                yAxisId="reports"
                 allowDecimals={false}
-                width={30}
+                width={34}
+                tick={{ fill: "var(--muted-foreground)", fontSize: 10 }}
+                axisLine={false}
+                tickLine={false}
+              />
+              <YAxis
+                yAxisId="rate"
+                orientation="right"
+                domain={[0, 100]}
+                ticks={[0, 25, 50, 75, 100]}
+                width={38}
+                tickFormatter={(value: number) => `${value}%`}
                 tick={{ fill: "var(--muted-foreground)", fontSize: 10 }}
                 axisLine={false}
                 tickLine={false}
               />
               <Tooltip
                 contentStyle={tooltipStyle}
-                formatter={(value) => [`${value} completed`, "Reports"]}
+                formatter={(value, name) =>
+                  name === "Success rate"
+                    ? [`${Number(value).toFixed(1)}%`, name]
+                    : [`${value} reports`, name]
+                }
                 labelFormatter={(label) => `Week of ${label}`}
               />
+              <Bar yAxisId="reports" dataKey="succeeded" name="Successful" fill="var(--chart-4)" radius={[2, 2, 0, 0]} />
+              <Bar yAxisId="reports" dataKey="failed" name="Failed" fill="var(--destructive)" radius={[2, 2, 0, 0]} />
               <Line
+                yAxisId="rate"
                 type="monotone"
-                dataKey="count"
-                name="Completed reports"
+                dataKey="successRate"
+                name="Success rate"
                 stroke="var(--chart-2)"
                 strokeWidth={2.5}
                 dot={{ r: 3, fill: "var(--chart-2)", strokeWidth: 0 }}
                 activeDot={{ r: 5, stroke: "var(--background)", strokeWidth: 2 }}
               />
-            </LineChart>
+            </ComposedChart>
           </ResponsiveContainer>
         </div>
       </div>
 
       <p className="border-t border-border/50 pt-3 text-[11px] text-muted-foreground">
         {hasReports
-          ? "History is saved in this browser. Only completed HTML and PDF reports count."
-          : "Tracking starts with your next completed HTML or PDF report; earlier exports aren't included."}
+          ? "History is saved in this browser. Rates include successful and terminally failed HTML/PDF reports."
+          : "Tracking starts with your next completed or terminally failed HTML/PDF report; earlier outcomes aren't included."}
       </p>
     </section>
   );

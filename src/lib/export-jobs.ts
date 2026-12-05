@@ -5,7 +5,7 @@
 // a transient authorization hiccup). This queue makes every export an
 // observable job: it reports progress, retries transient failures with
 // backoff, and keeps a terminal error visible instead of failing silently.
-import { recordSuccessfulReportExport } from "@/lib/weekly-report-exports";
+import { recordReportExportOutcome } from "@/lib/weekly-report-exports";
 
 declare global {
   interface Window {
@@ -402,7 +402,7 @@ async function execute(id: string) {
     if (controller.signal.aborted) {
       patch(id, { status: "canceled", step: "Canceled", finishedAt: Date.now() });
     } else {
-      recordSuccessfulReportExport(job.label);
+      recordReportExportOutcome(job.label, "succeeded");
       if (job.label === "HTML report") {
         window.__lovableEvents?.track?.("project.analysis_report_export_succeeded", {
           format: "html",
@@ -428,6 +428,7 @@ async function execute(id: string) {
     const current = jobs.find((j) => j.id === id);
     const canRetry = !fatal && current ? attempt < current.maxAttempts : false;
     if (!canRetry) {
+      recordReportExportOutcome(job.label, "failed");
       if (job.label === "HTML report") {
         window.__lovableEvents?.track?.("project.analysis_report_export_failed", {
           format: "html",
