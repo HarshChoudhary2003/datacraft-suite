@@ -49,6 +49,18 @@ export function WeeklyReportExportsCard() {
     previous?.successRate !== null && previous?.successRate !== undefined
       ? current.successRate - previous.successRate
       : null;
+  const rateChangeTone =
+    rateChange === null || rateChange === 0
+      ? "text-muted-foreground"
+      : rateChange > 0
+        ? "text-chart-4"
+        : "text-destructive";
+  const failureChangeTone =
+    failureChange === 0
+      ? "text-muted-foreground"
+      : failureChange > 0
+        ? "text-destructive"
+        : "text-chart-4";
   const hasReports = weeks.some((week) => week.total > 0);
 
   return (
@@ -88,7 +100,7 @@ export function WeeklyReportExportsCard() {
           <div className="mt-1 text-3xl font-black tabular-nums text-foreground" aria-live="polite">
             {formatRate(rate)}
           </div>
-          <p className="mt-1 text-[11px] text-muted-foreground">
+          <p className={`mt-1 text-[11px] ${rateChangeTone}`}>
             {rateChange === null ? "No prior rate to compare" : `${formatSigned(Number(rateChange.toFixed(1)), " pp")} vs last week`}
           </p>
         </div>
@@ -97,7 +109,7 @@ export function WeeklyReportExportsCard() {
           <div className={`mt-1 text-3xl font-black tabular-nums ${failed > 0 ? "text-destructive" : "text-foreground"}`} aria-live="polite">
             {failed}
           </div>
-          <p className="mt-1 text-[11px] text-muted-foreground">
+          <p className={`mt-1 text-[11px] ${failureChangeTone}`}>
             {formatSigned(failureChange)} vs last week
           </p>
         </div>

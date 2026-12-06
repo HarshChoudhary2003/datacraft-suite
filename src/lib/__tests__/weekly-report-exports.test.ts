@@ -37,7 +37,10 @@ describe("weekly report export metric", () => {
   it("groups counts into Monday-start weeks and shows the current week", () => {
     const now = new Date(2026, 10, 4, 12).getTime(); // Wednesday, Nov 4
     const trend = buildWeeklyReportExportTrend(
-      { "2026-10-26": 3, "2026-11-02": 5 },
+      {
+        "2026-10-26": { succeeded: 3, failed: 0 },
+        "2026-11-02": { succeeded: 5, failed: 0 },
+      },
       now,
     );
     expect(trend).toHaveLength(8);
@@ -128,9 +131,13 @@ describe("weekly report export metric", () => {
   });
 
   it("does not emit analysis-report events for workbook exports", async () => {
+    const stored = new Map<string, string>();
     const track = vi.fn();
     vi.stubGlobal("window", {
-      localStorage: { getItem: () => null, setItem: vi.fn() },
+      localStorage: {
+        getItem: (key: string) => stored.get(key) ?? null,
+        setItem: (key: string, value: string) => stored.set(key, value),
+      },
       dispatchEvent: vi.fn(),
       __lovableEvents: { track },
     });
