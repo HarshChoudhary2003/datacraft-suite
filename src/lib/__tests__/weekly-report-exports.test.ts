@@ -4,11 +4,7 @@ import {
   getWeeklyReportExportTrend,
   isAnalysisReportExport,
 } from "@/lib/weekly-report-exports";
-import {
-  enqueueExportJob,
-  getExportJobs,
-  subscribeExportJobs,
-} from "@/lib/export-jobs";
+import { enqueueExportJob, getExportJobs, subscribeExportJobs } from "@/lib/export-jobs";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -80,7 +76,7 @@ describe("weekly report export metric", () => {
     const legacy = JSON.stringify({ "2026-11-02": 4 });
     vi.stubGlobal("window", {
       localStorage: {
-        getItem: (key: string) => key.endsWith("v1") ? legacy : null,
+        getItem: (key: string) => (key.endsWith("v1") ? legacy : null),
       },
     });
     const trend = getWeeklyReportExportTrend(new Date(2026, 10, 4, 12).getTime());
