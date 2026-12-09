@@ -5,6 +5,13 @@ export interface WeeklyReportExportCounts {
   failed: number;
 }
 
+export type WeeklyReportExportFormat = "html" | "pdf";
+
+export interface WeeklyReportExportBreakdown extends WeeklyReportExportCounts {
+  total: number;
+  successRate: number | null;
+}
+
 export interface WeeklyReportExportPoint {
   weekStart: string;
   label: string;
@@ -12,14 +19,32 @@ export interface WeeklyReportExportPoint {
   failed: number;
   total: number;
   successRate: number | null;
+  html: WeeklyReportExportBreakdown;
+  pdf: WeeklyReportExportBreakdown;
   current: boolean;
 }
 
-type WeeklyCounts = Record<string, WeeklyReportExportCounts>;
+interface WeeklyReportExportWeek {
+  html: WeeklyReportExportCounts;
+  pdf: WeeklyReportExportCounts;
+  /** Outcomes from older releases cannot be assigned to a specific format. */
+  legacy: WeeklyReportExportCounts;
+}
 
-const STORAGE_KEY = "dataiq.weekly-report-exports.v2";
+type WeeklyCounts = Record<string, WeeklyReportExportWeek>;
+
+const STORAGE_KEY = "dataiq.weekly-report-exports.v3";
+const PREVIOUS_STORAGE_KEY = "dataiq.weekly-report-exports.v2";
 const LEGACY_STORAGE_KEY = "dataiq.weekly-report-exports.v1";
 const CHANGE_EVENT = "dataiq:weekly-report-exports-change";
+
+function emptyCounts(): WeeklyReportExportCounts {
+  return { succeeded: 0, failed: 0 };
+}
+
+function emptyWeek(): WeeklyReportExportWeek {
+  return { html: emptyCounts(), pdf: emptyCounts(), legacy: emptyCounts() };
+}
 
 export function isAnalysisReportExport(label: string): boolean {
   return ANALYSIS_REPORT_EXPORT_LABELS.some((reportLabel) => reportLabel === label);
@@ -39,7 +64,25 @@ function dateKey(date: Date): string {
   return `${year}-${month}-${day}`;
 }
 
-function parseCounts(raw: string | null): WeeklyCounts {
+function parseOutcomeCounts(value: unknown): WeeklyReportExportCounts {
+  if (typeof value === "number" && Number.isSafeInteger(value) && value >= 0) {
+    return { succeeded: value, failed: 0 };
+  }
+  if (!value || typeof value !== "object" || Array.isArray(value)) return emptyCounts();
+  const record = value as Record<string, unknown>;
+  const succeeded = record["succeeded"];
+  const failed = record["failed"];
+  return {
+    succeeded:
+      typeof succeeded === "number" && Number.isSafeInteger(succeeded) && succeeded >= 0
+        ? succeeded
+        : 0,
+    failed:
+      typeof failed === "number" && Number.isSafeInteger(failed) && failed >= 0 ? failed : 0,
+  };
+}
+
+function parseCounts(raw: string | null, includeUnclassified = false): WeeklyCounts {
   if (!raw) return {};
   try {
     const parsed: unknown = JSON.parse(raw);
@@ -47,23 +90,19 @@ function parseCounts(raw: string | null): WeeklyCounts {
     const counts: WeeklyCounts = {};
     for (const [key, value] of Object.entries(parsed)) {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(key)) continue;
-      if (typeof value === "number" && Number.isSafeInteger(value) && value >= 0) {
-        counts[key] = { succeeded: value, failed: 0 };
-        continue;
-      }
       if (!value || typeof value !== "object" || Array.isArray(value)) continue;
-      const succeeded = "succeeded" in value ? value.succeeded : 0;
-      const failed = "failed" in value ? value.failed : 0;
-      counts[key] = {
-        succeeded:
-          typeof succeeded === "number" && Number.isSafeInteger(succeeded) && succeeded >= 0
-            ? succeeded
-            : 0,
-        failed:
-          typeof failed === "number" && Number.isSafeInteger(failed) && failed >= 0
-            ? failed
-            : 0,
-      };
+      const record = value as Record<string, unknown>;
+      const html = record["html"];
+      const pdf = record["pdf"];
+      if (html && typeof html === "object" && pdf && typeof pdf === "object") {
+        counts[key] = {
+          html: parseOutcomeCounts(html),
+          pdf: parseOutcomeCounts(pdf),
+          legacy: parseOutcomeCounts(record["legacy"]),
+        };
+      } else if (includeUnclassified) {
+        counts[key] = { ...emptyWeek(), legacy: parseOutcomeCounts(value) };
+      }
     }
     return counts;
   } catch {
@@ -76,7 +115,9 @@ function readCounts(): WeeklyCounts {
   try {
     const currentCounts = parseCounts(window.localStorage.getItem(STORAGE_KEY));
     if (Object.keys(currentCounts).length > 0) return currentCounts;
-    return parseCounts(window.localStorage.getItem(LEGACY_STORAGE_KEY));
+    const previousCounts = parseCounts(window.localStorage.getItem(PREVIOUS_STORAGE_KEY), true);
+    if (Object.keys(previousCounts).length > 0) return previousCounts;
+    return parseCounts(window.localStorage.getItem(LEGACY_STORAGE_KEY), true);
   } catch {
     return {};
   }
@@ -91,8 +132,9 @@ export function recordReportExportOutcome(
   if (!isAnalysisReportExport(label) || typeof window === "undefined") return false;
   const counts = readCounts();
   const key = dateKey(weekStartDate(completedAt));
-  const week = counts[key] ?? { succeeded: 0, failed: 0 };
-  counts[key] = { ...week, [outcome]: week[outcome] + 1 };
+  const week = counts[key] ?? emptyWeek();
+  const format: WeeklyReportExportFormat = label === "HTML report" ? "html" : "pdf";
+  counts[key] = { ...week, [format]: { ...week[format], [outcome]: week[format][outcome] + 1 } };
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(counts));
     window.dispatchEvent(new Event(CHANGE_EVENT));
@@ -108,7 +150,7 @@ export function recordSuccessfulReportExport(label: string, completedAt = Date.n
 }
 
 export function buildWeeklyReportExportTrend(
-  counts: WeeklyCounts,
+  counts: Record<string, WeeklyReportExportWeek | WeeklyReportExportCounts | number>,
   now = Date.now(),
   numberOfWeeks = 8,
 ): WeeklyReportExportPoint[] {
@@ -121,13 +163,19 @@ export function buildWeeklyReportExportTrend(
     const week = new Date(firstWeek);
     week.setDate(firstWeek.getDate() + index * 7);
     const key = dateKey(week);
-    const weekCounts = counts[key] ?? { succeeded: 0, failed: 0 };
-    const succeeded =
-      Number.isSafeInteger(weekCounts.succeeded) && weekCounts.succeeded > 0
-        ? weekCounts.succeeded
-        : 0;
-    const failed =
-      Number.isSafeInteger(weekCounts.failed) && weekCounts.failed > 0 ? weekCounts.failed : 0;
+    const storedWeek = counts[key];
+    const weekCounts =
+      storedWeek && typeof storedWeek === "object" && "html" in storedWeek && "pdf" in storedWeek
+        ? {
+            html: parseOutcomeCounts(storedWeek.html),
+            pdf: parseOutcomeCounts(storedWeek.pdf),
+            legacy: parseOutcomeCounts(storedWeek.legacy),
+          }
+        : { ...emptyWeek(), legacy: parseOutcomeCounts(storedWeek) };
+    const html = buildBreakdown(weekCounts.html);
+    const pdf = buildBreakdown(weekCounts.pdf);
+    const succeeded = html.succeeded + pdf.succeeded + weekCounts.legacy.succeeded;
+    const failed = html.failed + pdf.failed + weekCounts.legacy.failed;
     const total = succeeded + failed;
     return {
       weekStart: key,
@@ -136,9 +184,18 @@ export function buildWeeklyReportExportTrend(
       failed,
       total,
       successRate: total > 0 ? (succeeded / total) * 100 : null,
+      html,
+      pdf,
       current: index === weeks - 1,
     };
   });
+}
+
+function buildBreakdown(counts: WeeklyReportExportCounts): WeeklyReportExportBreakdown {
+  const succeeded = Number.isSafeInteger(counts.succeeded) && counts.succeeded > 0 ? counts.succeeded : 0;
+  const failed = Number.isSafeInteger(counts.failed) && counts.failed > 0 ? counts.failed : 0;
+  const total = succeeded + failed;
+  return { succeeded, failed, total, successRate: total > 0 ? (succeeded / total) * 100 : null };
 }
 
 export function getWeeklyReportExportTrend(now = Date.now()): WeeklyReportExportPoint[] {
