@@ -67,6 +67,23 @@ describe("weekly report export metric", () => {
     expect(trend[0]).toMatchObject({ succeeded: 3, failed: 2, total: 5, successRate: 60 });
   });
 
+  it("keeps HTML and PDF weekly reliability separate for comparison", () => {
+    const trend = buildWeeklyReportExportTrend(
+      {
+        "2026-11-02": {
+          html: { succeeded: 3, failed: 1 },
+          pdf: { succeeded: 1, failed: 3 },
+          legacy: { succeeded: 0, failed: 0 },
+        },
+      },
+      new Date(2026, 10, 4, 12).getTime(),
+      1,
+    );
+    expect(trend[0]?.html).toMatchObject({ succeeded: 3, failed: 1, total: 4, successRate: 75 });
+    expect(trend[0]?.pdf).toMatchObject({ succeeded: 1, failed: 3, total: 4, successRate: 25 });
+    expect(trend[0]).toMatchObject({ succeeded: 4, failed: 4, total: 8, successRate: 50 });
+  });
+
   it("leaves the success rate empty when the week has no report outcomes", () => {
     const trend = buildWeeklyReportExportTrend({}, new Date(2026, 10, 4, 12).getTime(), 1);
     expect(trend[0]).toMatchObject({ succeeded: 0, failed: 0, total: 0, successRate: null });
@@ -81,6 +98,8 @@ describe("weekly report export metric", () => {
     });
     const trend = getWeeklyReportExportTrend(new Date(2026, 10, 4, 12).getTime());
     expect(trend.at(-1)).toMatchObject({ succeeded: 4, failed: 0, total: 4, successRate: 100 });
+    expect(trend.at(-1)?.html).toMatchObject({ total: 0, successRate: null });
+    expect(trend.at(-1)?.pdf).toMatchObject({ total: 0, successRate: null });
   });
 
   it("starts a new bucket on Monday while keeping Sunday in the prior week", () => {
@@ -123,7 +142,14 @@ describe("weekly report export metric", () => {
       format: "pdf",
     });
     const currentWeek = getWeeklyReportExportTrend().at(-1);
-    expect(currentWeek).toMatchObject({ succeeded: 1, failed: 1, total: 2, successRate: 50 });
+    expect(currentWeek).toMatchObject({
+      succeeded: 1,
+      failed: 1,
+      total: 2,
+      successRate: 50,
+      html: { succeeded: 1, failed: 0, successRate: 100 },
+      pdf: { succeeded: 0, failed: 1, successRate: 0 },
+    });
   });
 
   it("does not emit analysis-report events for workbook exports", async () => {
@@ -141,6 +167,6 @@ describe("weekly report export metric", () => {
     const done = waitForTerminalJob(id);
     await done;
     expect(track).not.toHaveBeenCalled();
-    expect(stored.has("dataiq.weekly-report-exports.v2")).toBe(false);
+    expect(stored.has("dataiq.weekly-report-exports.v3")).toBe(false);
   });
 });

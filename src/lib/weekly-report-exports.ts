@@ -90,7 +90,10 @@ function parseCounts(raw: string | null, includeUnclassified = false): WeeklyCou
     const counts: WeeklyCounts = {};
     for (const [key, value] of Object.entries(parsed)) {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(key)) continue;
-      if (!value || typeof value !== "object" || Array.isArray(value)) continue;
+      if (!value || typeof value !== "object" || Array.isArray(value)) {
+        if (includeUnclassified) counts[key] = { ...emptyWeek(), legacy: parseOutcomeCounts(value) };
+        continue;
+      }
       const record = value as Record<string, unknown>;
       const html = record["html"];
       const pdf = record["pdf"];

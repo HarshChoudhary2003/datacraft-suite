@@ -15,6 +15,7 @@ import { tooltipStyle } from "@/lib/chart-theme";
 import {
   getWeeklyReportExportTrend,
   subscribeWeeklyReportExports,
+  type WeeklyReportExportFormat,
   type WeeklyReportExportPoint,
 } from "@/lib/weekly-report-exports";
 
@@ -24,6 +25,133 @@ function formatRate(rate: number | null): string {
 
 function formatSigned(value: number, suffix = ""): string {
   return `${value > 0 ? "+" : ""}${value}${suffix}`;
+}
+
+function FormatReliabilityTrend({
+  weeks,
+  format,
+  label,
+}: {
+  weeks: WeeklyReportExportPoint[];
+  format: WeeklyReportExportFormat;
+  label: string;
+}) {
+  const points = weeks.map((week) => ({
+    label: week.label,
+    failed: week[format].failed,
+    successRate: week[format].successRate,
+  }));
+  const current = points.at(-1);
+  const previous = points.at(-2);
+  const failureChange = (current?.failed ?? 0) - (previous?.failed ?? 0);
+  const rateChange =
+    current?.successRate !== null && current?.successRate !== undefined &&
+    previous?.successRate !== null && previous?.successRate !== undefined
+      ? current.successRate - previous.successRate
+      : null;
+  const rateChangeTone =
+    rateChange === null || rateChange === 0
+      ? "text-muted-foreground"
+      : rateChange > 0
+        ? "text-chart-4"
+        : "text-destructive";
+  const failureChangeTone =
+    failureChange === 0
+      ? "text-muted-foreground"
+      : failureChange > 0
+        ? "text-destructive"
+        : "text-chart-4";
+
+  return (
+    <section className="min-w-0 space-y-3 border-t border-border/50 pt-4" aria-labelledby={`${format}-reliability-title`}>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <h3 id={`${format}-reliability-title`} className="text-sm font-semibold">
+          {label} reliability
+        </h3>
+        <div className="grid min-w-48 grid-cols-2 gap-4">
+          <div>
+            <div className="text-[11px] font-medium text-muted-foreground">This week rate</div>
+            <div className="mt-0.5 text-xl font-bold tabular-nums text-foreground" aria-live="polite">
+              {formatRate(current?.successRate ?? null)}
+            </div>
+            <p className={`text-[11px] ${rateChangeTone}`}>
+              {rateChange === null
+                ? "No prior rate"
+                : `${formatSigned(Number(rateChange.toFixed(1)), " pp")} vs last week`}
+            </p>
+          </div>
+          <div>
+            <div className="text-[11px] font-medium text-muted-foreground">Failed</div>
+            <div className={`mt-0.5 text-xl font-bold tabular-nums ${current?.failed ? "text-destructive" : "text-foreground"}`} aria-live="polite">
+              {current?.failed ?? 0}
+            </div>
+            <p className={`text-[11px] ${failureChangeTone}`}>
+              {formatSigned(failureChange)} vs last week
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div
+        className="h-36 min-w-0"
+        role="img"
+        aria-label={`${label} weekly success rate and failed exports over the last eight weeks`}
+      >
+        <ResponsiveContainer width="100%" height="100%">
+          <ComposedChart data={points} margin={{ top: 8, right: 2, bottom: 0, left: -18 }}>
+            <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 5" />
+            <XAxis
+              dataKey="label"
+              tick={{ fill: "var(--muted-foreground)", fontSize: 10 }}
+              axisLine={false}
+              tickLine={false}
+              minTickGap={18}
+            />
+            <YAxis
+              yAxisId="failures"
+              allowDecimals={false}
+              width={34}
+              tick={{ fill: "var(--muted-foreground)", fontSize: 10 }}
+              axisLine={false}
+              tickLine={false}
+            />
+            <YAxis
+              yAxisId="rate"
+              orientation="right"
+              domain={[0, 100]}
+              ticks={[0, 25, 50, 75, 100]}
+              width={38}
+              tickFormatter={(value: number) => `${value}%`}
+              tick={{ fill: "var(--muted-foreground)", fontSize: 10 }}
+              axisLine={false}
+              tickLine={false}
+            />
+            <Tooltip
+              contentStyle={tooltipStyle}
+              formatter={(value, name) =>
+                name === "Success rate"
+                  ? [value === null ? "—" : `${Number(value).toFixed(1)}%`, name]
+                  : [`${value} reports`, name]
+              }
+              labelFormatter={(value) => `Week of ${value}`}
+            />
+            <Bar yAxisId="failures" dataKey="failed" name="Failed" fill="var(--destructive)" radius={[2, 2, 0, 0]} />
+            <Line
+              yAxisId="rate"
+              type="monotone"
+              dataKey="successRate"
+              name="Success rate"
+              stroke="var(--chart-2)"
+              strokeWidth={2.5}
+              dot={{ r: 3, fill: "var(--chart-2)", strokeWidth: 0 }}
+              activeDot={{ r: 5, stroke: "var(--background)", strokeWidth: 2 }}
+              connectNulls={false}
+            />
+          </ComposedChart>
+        </ResponsiveContainer>
+      </div>
+    </section>
+  );
 }
 
 export function WeeklyReportExportsCard() {
@@ -181,9 +309,14 @@ export function WeeklyReportExportsCard() {
         </div>
       </div>
 
+      <div className="grid gap-5 md:grid-cols-2" aria-label="Reliability by report format">
+        <FormatReliabilityTrend weeks={weeks} format="html" label="HTML" />
+        <FormatReliabilityTrend weeks={weeks} format="pdf" label="PDF" />
+      </div>
+
       <p className="border-t border-border/50 pt-3 text-[11px] text-muted-foreground">
         {hasReports
-          ? "History is saved in this browser. Rates include successful and terminally failed HTML/PDF reports."
+          ? "History is saved in this browser. Older combined totals aren't attributed to either format."
           : "Tracking starts with your next completed or terminally failed HTML/PDF report; earlier outcomes aren't included."}
       </p>
     </section>

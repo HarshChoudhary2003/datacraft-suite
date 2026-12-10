@@ -1,2 +1,2 @@
-- Keep weekly HTML/PDF report outcomes and success rates in a browser-local aggregate, recording successes and terminal failures once; export-job history is capped and not suitable as the metric source.
+- Keep weekly HTML/PDF report outcomes and per-format success rates in a browser-local aggregate, recording successes and terminal failures once; preserve older unclassified totals without attributing them to either format because export-job history is capped and unsuitable as the metric source.
 - Emit built-in analytics success/failure events at the shared export-job terminal branches, so report outcomes are captured once after retries resolve.
